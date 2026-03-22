@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/ingestion")
+@CrossOrigin(origins = "*", allowedHeaders = "*")
 public class IngestionController {
 
     private final ScrapingService scrapingService;
