@@ -1,0 +1,5 @@
+com/nimbusbank/ingestion/controller/IngestionController.class
+com/nimbusbank/ingestion/model/IngestionResponse.class
+com/nimbusbank/ingestion/service/ScrapingService.class
+com/nimbusbank/ingestion/model/IngestionRequest.class
+com/nimbusbank/ingestion/NimbusBankIngestionApplication.class

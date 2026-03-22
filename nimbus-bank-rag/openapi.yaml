@@ -1,0 +1,129 @@
+openapi: 3.0.3
+info:
+  title: Nimbus Bank RAG Architecture Interface
+  description: >
+    Official OpenAPI specification for the interface between the Data Ingestion Pipeline
+    (Java) and the Multi-Agent Orchestration Layer (.NET Semantic Kernel/Node.js).
+  version: 1.0.0
+servers:
+  - url: https://api.nimbusbank.example.com/v1
+    description: Production Environment
+  - url: http://localhost:3000/api
+    description: Local Development
+paths:
+  /chat:
+    post:
+      summary: Send a query to the orchestrator agent
+      operationId: processChatQuery
+      tags:
+        - Orchestration
+      requestBody:
+        description: User query messages for the Master Agent
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatRequest'
+      responses:
+        '200':
+          description: A successfully generated response
+          content:
+            text/plain:
+              schema:
+                type: string
+                description: Streamed AI response text
+        '500':
+          description: Internal Server Error (e.g., missing API key or timeout)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /ingest:
+    post:
+      summary: Upload pre-processed Markdown for ingestion
+      operationId: ingestMarkdown
+      description: Web data transformed via JSoup and Flexmark into high-fidelity markdown, to be indexed into Blob Storage.
+      tags:
+        - Ingestion
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IngestionRequest'
+      responses:
+        '200':
+          description: Successfully persisted and triggers AI Search Indexer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/IngestionResponse'
+
+  /health:
+    get:
+      summary: API Health Check & Validation
+      operationId: validateSystem
+      tags:
+        - Monitoring
+      responses:
+        '200':
+          description: System is healthy and endpoints are validated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: "OK"
+
+components:
+  schemas:
+    ChatRequest:
+      type: object
+      required:
+        - messages
+      properties:
+        messages:
+          type: array
+          items:
+            type: object
+            properties:
+              role:
+                type: string
+                enum: [user, system, assistant]
+              content:
+                type: string
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: "Internal Server Error"
+    IngestionRequest:
+      type: object
+      required:
+        - doc_id
+        - source_url
+        - category
+        - markdown_content
+      properties:
+        doc_id:
+          type: string
+        source_url:
+          type: string
+          format: uri
+        category:
+          type: string
+          example: "LoanAmount"
+        markdown_content:
+          type: string
+    IngestionResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: "Indexed"
+        doc_id:
+          type: string
