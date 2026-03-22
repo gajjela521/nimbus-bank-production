@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: nimbus-bank-java-ingestion
+    runtime: docker
+    dockerfilePath: ./nimbus-bank-java-ingestion/Dockerfile
+    envVars:
+      - key: PORT
+        value: 8080
+    autoDeploy: true
+
+  - type: web
+    name: nimbus-bank-net-orchestrator
+    runtime: docker
+    dockerfilePath: ./nimbus-bank-net-orchestrator/Dockerfile
+    envVars:
+      - key: ASPNETCORE_URLS
+        value: http://+:8080
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+    autoDeploy: true

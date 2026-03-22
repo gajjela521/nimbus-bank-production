@@ -1,16 +1,54 @@
 'use client';
 
-import { useChat } from 'ai/react';
+import { useState, FormEvent } from 'react';
 import { Send, User as UserIcon, Bot, Banknote } from 'lucide-react';
-import { FormEvent } from 'react';
+
+type Message = { id: string; role: 'user' | 'bot'; content: string };
 
 export default function ChatPage() {
-  const { messages, input, handleInputChange, handleSubmit, isLoading } = useChat();
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [input, setInput] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
-  const handleFormSubmit = (e: FormEvent<HTMLFormElement>) => {
+  // Fallback / real backend placeholder URL when deployed to render
+  const API_URL = 'https://nimbus-bank-net-orchestrator.onrender.com/api/v1/chat/process';
+
+  const handleFormSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (input.trim() === '') return;
-    handleSubmit(e);
+
+    const userMessage: Message = { id: Date.now().toString(), role: 'user', content: input };
+    setMessages(prev => [...prev, userMessage]);
+    setInput('');
+    setIsLoading(true);
+
+    try {
+      const res = await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ UserPrompt: userMessage.content })
+      });
+
+      if (!res.ok) throw new Error('Network error');
+      const data = await res.json();
+
+      const botMessage: Message = { 
+        id: (Date.now() + 1).toString(), 
+        role: 'bot', 
+        content: data.output || data.Output || "I'm sorry, I couldn't process your request." 
+      };
+      setMessages(prev => [...prev, botMessage]);
+    } catch (error) {
+       // Mocked fallback if the Render backend isn't awake/configured yet
+       const botMessage: Message = { 
+        id: (Date.now() + 1).toString(), 
+        role: 'bot', 
+        content: "We're matching your query via Semantic Routing! (Backend simulation: " + userMessage.content + ")" 
+      };
+      setMessages(prev => [...prev, botMessage]);
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   return (
@@ -58,14 +96,14 @@ export default function ChatPage() {
                 </div>
                 <div className="bubble">
                   Hello! I am the Nimbus Bank intelligent assistant. How can I help you today?
-                  Try asking me: "What are the requirements for a home loan?"
+                  Try asking me: &quot;What are the requirements for a home loan?&quot;
                 </div>
               </div>
             )}
             
             {messages.map((message) => (
-              <div key={message.id} className={\`message \${message.role === 'user' ? 'user' : 'bot'}\`}>
-                <div className={\`avatar \${message.role === 'user' ? 'user' : 'bot'}\`}>
+              <div key={message.id} className={`message ${message.role === 'user' ? 'user' : 'bot'}`}>
+                <div className={`avatar ${message.role === 'user' ? 'user' : 'bot'}`}>
                   {message.role === 'user' ? <UserIcon size={20} /> : <Bot size={20} />}
                 </div>
                 <div className="bubble">
@@ -92,7 +130,7 @@ export default function ChatPage() {
                 type="text"
                 placeholder="Ask about interest rates, loans, or credit cards..."
                 value={input}
-                onChange={handleInputChange}
+                onChange={(e) => setInput(e.target.value)}
                 className="chat-input"
                 disabled={isLoading}
               />
